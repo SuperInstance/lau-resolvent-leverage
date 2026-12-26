@@ -1,10 +1,11 @@
 [package]
 name = "lau-resolvent-leverage"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/SuperInstance/lau-resolvent-leverage"
-description = "Resolvent Leverage Theorem — ‖R(λ)‖=1/dist, zero work at the still point, infinite sensitivity, mutual constitution of center and periphery"
+description = "Spectral calculations on small dense generator matrices: kernel projector, resolvent norm, semigroup and perturbation bound"
+exclude = ["AGENT.md", "CLAUDE.md", "memory/"]
 
 [dependencies]
 nalgebra = { version = "0.33", features = ["serde-serialize"] }

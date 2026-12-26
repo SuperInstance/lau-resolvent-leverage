@@ -1,7 +1,6 @@
 //! Application: analyze any lau-* crate
 
 use crate::non_normal::PseudospectralLeverage;
-use crate::slow_mode::SlowModeSteering;
 use crate::Generator;
 use serde::{Deserialize, Serialize};
 
@@ -32,16 +31,15 @@ impl CrateAnalysis {
 
         let is_normal = PseudospectralLeverage::is_normal(generator, 1e-6);
         let departure = PseudospectralLeverage::departure_from_normality(generator);
-        let stability_margin = gap;
-        let steerability = if gap > 1e-15 {
-            1.0 / gap
-        } else {
-            f64::INFINITY
-        };
+        let stability_margin = generator.decay_rate();
+        let steerability = 1.0 / gap;
         let coupling = crate::MutualConstitution::coupling_strength(generator);
 
-        let slow_modes = SlowModeSteering::slow_modes(generator, dim);
-        let slow_count = slow_modes.iter().filter(|(g, _)| *g < 2.0 * gap).count();
+        let slow_count = generator.nonzero_eigenvalues().map_or(0, |rest| {
+            rest.iter()
+                .filter(|(re, im)| re.hypot(*im) < 2.0 * gap)
+                .count()
+        });
 
         CrateAnalysis {
             generator_dim: dim,

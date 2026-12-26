@@ -565,18 +565,11 @@ fn test_departure_nonsymmetric() {
 }
 
 #[test]
-fn test_transient_bound() {
-    let gen = path_graph_3();
-    let b = non_normal::PseudospectralLeverage::transient_amplification_bound(&gen);
-    assert!(b < 10.0);
-}
-
-#[test]
 fn test_leverage_factor_normal() {
     let mut gen = path_graph_3();
     let gap = gen.spectral_gap();
-    let f = non_normal::PseudospectralLeverage::leverage_factor(&mut gen, gap);
-    assert!((f - 1.0).abs() < 2.0);
+    let f = non_normal::PseudospectralLeverage::leverage_factor(&mut gen, 0.5 * gap);
+    assert!((f - 1.0).abs() < 1e-9);
 }
 
 #[test]

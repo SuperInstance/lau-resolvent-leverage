@@ -16,20 +16,15 @@ pub struct CollapseResult {
 }
 
 impl CollapseRate {
-    /// Matrix exponential via Taylor series
+    /// The matrix exponential e^(-tL), by scaling and squaring. All NaN for an
+    /// invalid matrix or time, or when t‖L‖ is above 1e12.
     pub fn semigroup(generator: &Generator, t: f64) -> DMatrix<f64> {
-        let n = generator.dim();
-        let neg_t_l = &generator.matrix * (-t);
-        let mut result = DMatrix::identity(n, n);
-        let mut term = DMatrix::identity(n, n);
-        for k in 1..40 {
-            term = &term * &neg_t_l / (k as f64);
-            result += &term;
-            if term.norm() < 1e-14 {
-                break;
-            }
+        let (n, m) = generator.matrix.shape();
+        let size = generator.matrix.norm() * t.abs();
+        if !generator.is_valid() || !matches!(size, s if s <= 1e12) {
+            return DMatrix::from_element(n, m, f64::NAN);
         }
-        result
+        (&generator.matrix * (-t)).exp()
     }
 
     pub fn collapse_distance(generator: &mut Generator, t: f64) -> f64 {
@@ -38,37 +33,46 @@ impl CollapseRate {
         (&sg - &e).norm()
     }
 
+    /// Distances ‖e^(-tL) - e‖ up to t = 10/rate, and the rate read from their
+    /// second half. `rate_match` needs the two to agree within 25 per cent.
+    /// Empty, with NaN rates, unless the decay rate is positive and finite.
     pub fn simulate_collapse(generator: &mut Generator, n_steps: usize) -> CollapseResult {
-        let gap = generator.spectral_gap();
+        let rate = generator.decay_rate();
+        let steps = if rate.is_finite() && rate > 0.0 && n_steps <= crate::MAX_POINTS {
+            n_steps
+        } else {
+            0
+        };
         let e = crate::RieszProjection::compute(generator);
-        let max_t = 5.0 / gap.max(1e-10);
-        let times: Vec<f64> = (0..n_steps)
-            .map(|i| (i + 1) as f64 * max_t / (n_steps as f64))
+        let times: Vec<f64> = (0..steps)
+            .map(|i| (i + 1) as f64 * (10.0 / rate) / (steps as f64))
             .collect();
         let distances: Vec<f64> = times
             .iter()
             .map(|&t| (&Self::semigroup(generator, t) - &e).norm())
             .collect();
 
-        let observed_rate = if distances.len() >= 2 && distances[0] > 1e-10 {
-            let log_ratio =
-                distances.last().unwrap().max(1e-30).ln() - distances[0].max(1e-30).ln();
-            let dt = times.last().unwrap() - times[0];
-            -log_ratio / dt
+        let (mid, last) = (steps / 2, steps.saturating_sub(1));
+        let observed_rate = if mid < last && distances[last] > 0.0 {
+            (distances[mid] / distances[last]).ln() / (times[last] - times[mid])
         } else {
-            0.0
+            f64::NAN
         };
 
         CollapseResult {
             times,
             distances,
             observed_rate,
-            expected_rate: gap,
-            rate_match: (observed_rate - gap).abs() / gap.max(1e-10) < 2.0,
+            expected_rate: rate,
+            rate_match: matches!((observed_rate - rate).abs() / rate, r if r < 0.25),
         }
     }
 
+    /// Whether e^(-tL) applied to (1, 2, ..., n) is in the kernel at `t_max`.
     pub fn verify_convergence_to_kernel(generator: &mut Generator, t_max: f64, tol: f64) -> bool {
+        if !generator.is_valid() {
+            return false;
+        }
         let n = generator.dim();
         let test_vec = nalgebra::DVector::from_fn(n, |i, _| (i + 1) as f64);
         let sg = Self::semigroup(generator, t_max);
