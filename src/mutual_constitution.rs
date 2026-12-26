@@ -1,8 +1,7 @@
 //! Mutual Constitution
 
 use crate::Generator;
-use nalgebra::DMatrix;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 pub struct MutualConstitution;
 
@@ -22,29 +21,34 @@ impl MutualConstitution {
         ConstitutionResult {
             reconstruction_error: idempotent_error,
             flow_rate: gap,
-            constitution_holds: idempotent_error < 1e-6 * e.norm().max(1e-10),
+            constitution_holds: !generator.kernel().is_empty()
+                && idempotent_error < 1e-6 * e.norm().max(1e-10),
         }
     }
 
+    /// Whether the part of (1, 2, ..., n) outside the kernel has shrunk at
+    /// t = 10/rate. False if the decay rate is not positive or not known.
     pub fn verify_periphery_to_center_flow(generator: &mut Generator) -> bool {
-        let n = generator.dim();
-        let gap = generator.spectral_gap();
-        let kernel = generator.kernel();
-        let mut peripheral = nalgebra::DVector::from_fn(n, |i, _| (i + 1) as f64);
-        for kv in &kernel {
-            let kv = nalgebra::DVector::from_vec(kv.iter().cloned().collect());
-            let proj = peripheral.dot(&kv) / kv.dot(&kv);
-            peripheral -= proj * kv;
+        let rate = generator.decay_rate();
+        if !matches!(rate, r if r > 0.0) {
+            return false;
         }
-        if peripheral.norm() < 1e-10 { return true; }
-        let sg = crate::CollapseRate::semigroup(generator, 1.0 / gap.max(1e-10));
-        let evolved = &sg * &peripheral;
-        evolved.norm() < peripheral.norm()
+        let n = generator.dim();
+        let e = crate::RieszProjection::compute(generator);
+        let start = nalgebra::DVector::from_fn(n, |i, _| (i + 1) as f64);
+        let peripheral = &start - &e * &start;
+        if peripheral.norm() < 1e-10 {
+            return true;
+        }
+        let sg = crate::CollapseRate::semigroup(generator, 10.0 / rate);
+        (&sg * &peripheral).norm() < peripheral.norm()
     }
 
     pub fn coupling_strength(generator: &mut Generator) -> f64 {
         let gap = generator.spectral_gap();
-        if gap <= 0.0 { return f64::INFINITY; }
+        if gap <= 0.0 {
+            return f64::INFINITY;
+        }
         1.0 / gap
     }
 

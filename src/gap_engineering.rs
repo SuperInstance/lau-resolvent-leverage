@@ -2,7 +2,7 @@
 
 use crate::Generator;
 use nalgebra::DMatrix;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 pub struct GapEngineering;
 
@@ -24,22 +24,31 @@ impl GapEngineering {
         let mut new_gen = Generator::new(new_matrix);
         let new_gap = new_gen.spectral_gap();
         GapEngineeringResult {
-            original_gap, new_gap,
-            gap_ratio: new_gap / original_gap.max(1e-15),
+            original_gap,
+            new_gap,
+            gap_ratio: new_gap / original_gap,
         }
     }
 
+    /// Divide the gap by `factor`, which must be at least 1 (else NaN).
     pub fn narrow_gap(generator: &mut Generator, factor: f64) -> GapEngineeringResult {
-        let effective = 1.0 / factor.max(1.0);
+        let effective = if factor >= 1.0 {
+            1.0 / factor
+        } else {
+            f64::NAN
+        };
         Self::widen_gap(generator, effective)
     }
 
     pub fn tradeoff_curve(generator: &mut Generator, n_points: usize) -> Vec<(f64, f64)> {
+        if n_points > crate::MAX_POINTS {
+            return vec![];
+        }
         (1..=n_points)
             .map(|i| {
                 let factor = 0.5 + 2.0 * (i as f64) / (n_points as f64);
                 let result = Self::widen_gap(generator, factor);
-                (result.new_gap, 1.0 / result.new_gap.max(1e-15))
+                (result.new_gap, 1.0 / result.new_gap)
             })
             .collect()
     }

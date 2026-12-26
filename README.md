@@ -1,45 +1,46 @@
 # lau-resolvent-leverage
 
-**Resolvent Leverage Theorem — ‖R(λ)‖ = 1/dist, zero work at the still point, infinite sensitivity, mutual constitution of center and periphery.**
+**Dense-matrix spectral calculations on small generator matrices: the identity ‖R(λ)‖ = 1/dist holds for normal matrices only, and "still point" and "mutual constitution" are names for linear algebra, not new results.**
 
-[![Tests](https://img.shields.io/badge/tests-100-passing-brightgreen)]()
+**Resolvent Leverage Theorem — ‖R(λ)‖ = 1/dist, zero work at the still point.**
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## What This Does
 
-This crate implements the **Resolvent Leverage Theorem** (also called the Still-Point Identity): for a generator matrix L with isolated kernel and spectral gap γ, the resolvent R(λ) = (λI − L)⁻¹ satisfies ‖R(λ)‖ = 1/dist(λ, σ(L)) for normal operators. The kernel (the "still point") does zero Dirichlet work, has infinite resolvent sensitivity, and is mutually constituted with the periphery.
+This crate implements the **Resolvent Leverage Theorem** (also called the Still-Point Identity): for a generator matrix L with isolated kernel and spectral gap γ, the resolvent R(λ) = (λI − L)⁻¹ satisfies ‖R(λ)‖ = 1/dist(λ, σ(L)) for normal operators. The kernel is called the "still point" and the rest the "periphery".
 
 The library provides:
 
-- **Riesz projection** — spectral projector onto ker(L), verified idempotent (e² = e)
+- **Riesz projection** — spectral projector onto ker(L) along im(L)
 - **Resolvent sensitivity** — ‖R(λ)‖ → ∞ as λ → 0, the still-point identity
 - **Dirichlet form** — E(f, f) = ⟨f, Lf⟩ vanishes exactly on ker(L) (zero work)
-- **Spectral gap stability** — Davis–Kahan sin(θ) theorem bounds on perturbation
+- **Spectral gap stability** — Davis–Kahan sin(θ) bound for symmetric L and symmetric perturbations
 - **Collapse rate** — e^{−tL} → e (the projector) at rate γ
-- **Mutual constitution** — center and periphery co-create each other
-- **Non-normal analysis** — pseudospectral leverage for non-symmetric operators
+- **Mutual constitution** — checks that the projector exists and the rest decays
+- **Non-normal analysis** — resolvent growth for non-normal matrices
 - **Slow-mode steering** — eigenvalues closest to 0 are the "leverage points"
 - **Gap engineering** — widen or narrow the spectral gap by scaling periphery dynamics
 - **Crate analysis** — one-call summary of any generator's resolvent leverage properties
 
 ## Key Idea
 
-> The still point does zero work, has infinite sensitivity, and is mutually constituted with the periphery.
+> At the still point the resolvent blows up: kernel vectors do no work, and everything else decays toward them.
 
 Given a generator L (e.g., a graph Laplacian):
 
 1. **Zero work**: The kernel ker(L) does zero Dirichlet work — ⟨f, Lf⟩ = 0 for all f ∈ ker(L).
 2. **Infinite sensitivity**: The resolvent norm ‖R(λ)‖ → ∞ as λ → 0 — approaching the still point amplifies everything.
-3. **Mutual constitution**: The projector e onto ker(L) is constructed from the periphery (non-kernel eigenvectors), and the periphery's dynamics are governed by the projector. Neither exists without the other.
-4. **Collapse**: The semigroup e^{−tL} converges to e at rate γ = spectral gap.
+3. **Projector**: e onto ker(L) is computed from the null spaces of L and Lᵀ; it exists when the zero eigenvalue has no Jordan block.
+4. **Collapse**: If every non-zero eigenvalue has positive real part, e^{−tL} converges to e at the smallest such real part (γ for a symmetric Laplacian).
 
-This is the Resolvent Leverage Theorem: the center of the system is a fixed point with zero computational work but infinite leverage over the dynamics.
+What cannot be computed comes back as NaN or `None`, and `verify_` functions then answer no.
 
 ## Install
 
 ```toml
 [dependencies]
-lau-resolvent-leverage = "0.1"
+lau-resolvent-leverage = "0.2"
 ```
 
 Or:
@@ -48,11 +49,13 @@ Or:
 cargo add lau-resolvent-leverage
 ```
 
+See crates.io for the published versions.
+
 ### Dependencies
 
 - `nalgebra` — linear algebra (eigenvalues, SVD, matrix exponential, inverses)
 - `serde` — serialization
-- `num-complex` — complex number support
+- `num-complex` — declared, not used directly
 
 ## Quick Start
 
@@ -101,10 +104,11 @@ The central type — a matrix L with decomposition caching.
 | `from_graph_laplacian(adjacency)` | Create L = D − A from adjacency matrix |
 | `dim()` | Dimension n |
 | `decompose()` | Compute and cache eigendecomposition |
-| `eigenvalues()` | Sorted real eigenvalues |
-| `spectral_gap()` | Smallest |λ| for λ ≠ 0 |
+| `eigenvalues()` | Real parts of the eigenvalues, sorted |
+| `spectral_gap()` | Smallest modulus of a non-zero eigenvalue; NaN if not known |
+| `decay_rate()` | Smallest real part of a non-zero eigenvalue |
 | `kernel()` | SVD-based kernel basis vectors |
-| `image_e()` | Orthogonal projector onto ker(L) via eigendecomposition |
+| `image_e()` | Projector onto ker(L) along im(L); NaN if none |
 
 ### `RieszProjection`
 
@@ -126,7 +130,7 @@ Resolvent norm and the still-point identity ‖R(λ)‖ = 1/dist(λ, σ(L)).
 | `resolvent_real(gen, λ)` | Compute R(λ) = (λI − L)⁻¹ |
 | `resolvent_norm(gen, λ)` | ‖R(λ)‖ (largest singular value) |
 | `spectral_distance(gen, λ)` | min |λ − λᵢ| over eigenvalues λᵢ |
-| `verify_identity(gen, λ, tol)` | Verify ‖R(λ)‖ ≈ 1/dist |
+| `verify_identity(gen, λ, tol)` | Is ‖R(λ)‖ = 1/dist? (normal matrices) |
 | `verify_infinite_sensitivity(gen)` | Verify ‖R(λ)‖ → ∞ as λ → 0 |
 | `sensitivity_curve(gen, n)` | (λ, ‖R(λ)‖) pairs along the gap |
 
@@ -139,9 +143,9 @@ Quadratic form E(f, f) = ⟨f, Lf⟩ — zero on kernel, positive on periphery.
 | `compute(gen, f)` | E(f, f) = ⟨f, Lf⟩ |
 | `compute_bilinear(gen, f, g)` | E(f, g) = ⟨f, Lg⟩ |
 | `verify_kernel_zero_work(gen, tol)` | All kernel vectors have E = 0 |
-| `verify_nonzero_energy(gen, tol)` | Some periphery vector has E > 0 |
-| `verify_psd(gen, samples, tol)` | Random sampling positive semi-definiteness |
-| `energy_spectrum(gen)` | Eigenvalues = Dirichlet energies |
+| `verify_nonzero_energy(gen, tol)` | Five sample periphery vectors have E ≠ 0 |
+| `verify_psd(gen, samples, tol)` | Positive semi-definite, from the symmetric part (`samples` unused) |
+| `energy_spectrum(gen)` | Eigenvalues of (L + Lᵀ)/2 |
 
 ### `SpectralGap`
 
@@ -149,7 +153,7 @@ Davis–Kahan perturbation bounds.
 
 | Method | Description |
 |--------|-------------|
-| `davis_kahan_bound(‖δ‖, γ)` | sin(θ) ≤ ‖δ‖ / γ |
+| `davis_kahan_bound(‖δ‖, γ)` | First-order estimate ‖δ‖ / γ |
 | `verify_stability(gen, δ)` | Full stability analysis → `StabilityResult` |
 | `batch_verify(gen, scales)` | Multiple perturbation scales |
 | `projection_condition(gen)` | 1/γ — condition number of the projection |
@@ -161,8 +165,8 @@ Davis–Kahan perturbation bounds.
 | `perturbation_norm` | ‖δ‖ |
 | `projection_perturbation` | ‖ẽ − e‖ |
 | `spectral_gap` | γ |
-| `davis_kahan_bound` | ‖δ‖ / γ |
-| `bound_satisfied` | Projection perturbation ≤ bound |
+| `davis_kahan_bound` | ‖δ‖ / (γ − ‖δ‖) |
+| `bound_satisfied` | ‖δ‖ < γ/2 and the projector moved no more than the bound |
 
 ### `CollapseRate`
 
@@ -170,7 +174,7 @@ Semigroup e^{−tL} → e at rate γ.
 
 | Method | Description |
 |--------|-------------|
-| `semigroup(gen, t)` | Matrix exponential e^{−tL} (Taylor series) |
+| `semigroup(gen, t)` | Matrix exponential e^{−tL} (scaling and squaring) |
 | `collapse_distance(gen, t)` | ‖e^{−tL} − e‖ |
 | `simulate_collapse(gen, steps)` | Full time evolution → `CollapseResult` |
 | `verify_convergence_to_kernel(gen, t_max, tol)` | Does e^{−tL}f → ker(L)? |
@@ -182,8 +186,8 @@ Semigroup e^{−tL} → e at rate γ.
 | `times` | Time points |
 | `distances` | ‖e^{−tL} − e‖ at each time |
 | `observed_rate` | Estimated convergence rate |
-| `expected_rate` | γ (spectral gap) |
-| `rate_match` | Observed ≈ expected |
+| `expected_rate` | Smallest real part of a non-zero eigenvalue |
+| `rate_match` | Observed within 25% of expected |
 
 ### `MutualConstitution`
 
@@ -212,7 +216,6 @@ Non-normal analysis — when L is not symmetric.
 |--------|-------------|
 | `is_normal(gen, tol)` | Check L·Lᵀ = Lᵀ·L |
 | `departure_from_normality(gen)` | ‖LᵀL − LLᵀ‖ / ‖L‖² |
-| `transient_amplification_bound(gen)` | Upper bound on transient growth |
 | `resolvent_norm(gen, λ)` | ‖R(λ)‖ (works for non-normal) |
 | `leverage_factor(gen, λ)` | ‖R(λ)‖ / (1/dist) — deviation from still-point identity |
 
@@ -222,7 +225,7 @@ Eigenvalues closest to 0 are the leverage points for steering the system.
 
 | Method | Description |
 |--------|-------------|
-| `slow_modes(gen, n)` | Sorted (eigenvalue, eigenvector) pairs closest to 0 |
+| `slow_modes(gen, n)` | Smallest non-zero |λ| with eigenvectors (symmetric L only) |
 | `steering_leverage(gen)` | Leverage = 1/λ for each slow mode |
 | `minimum_evidence(gen, shift)` | γ × shift — minimum spectral evidence for a shift |
 
@@ -240,7 +243,7 @@ Actively modify the spectral gap by scaling periphery dynamics.
 
 | Method | Description |
 |--------|-------------|
-| `widen_gap(gen, factor)` | Scale periphery → larger gap |
+| `widen_gap(gen, factor)` | Scale the periphery by `factor` |
 | `narrow_gap(gen, factor)` | Shrink gap (1/factor widening) |
 | `tradeoff_curve(gen, n)` | (gap, 1/gap) pairs for different factors |
 | `verify_stability_tradeoff(gen)` | Widening > narrowing |
@@ -272,7 +275,7 @@ One-call summary of all resolvent leverage properties.
 | `kernel_dim` | dim(ker(L)) |
 | `is_normal` | L·Lᵀ = Lᵀ·L? |
 | `departure_from_normality` | ‖LᵀL − LLᵀ‖ / ‖L‖² |
-| `stability_margin` | γ |
+| `stability_margin` | Smallest real part of a non-zero eigenvalue |
 | `steerability` | 1/γ |
 | `coupling_strength` | 1/γ |
 | `slow_mode_count` | Modes within 2γ of 0 |
@@ -280,7 +283,7 @@ One-call summary of all resolvent leverage properties.
 
 ## How It Works
 
-```
+```text
                         σ(L) (spectrum)
         ───────●──────────────●──────────●──────
                λ₁=0          λ₂=γ       λ₃    ...
@@ -300,17 +303,17 @@ One-call summary of all resolvent leverage properties.
 
 1. **Generator** — Any square matrix L, typically a graph Laplacian. Has a kernel (λ = 0 eigenvalue) and a spectral gap γ (smallest nonzero eigenvalue).
 
-2. **Riesz projection** — The spectral projector e onto ker(L). Computed via eigendecomposition: e = Σᵢ vᵢvᵢᵀ for kernel eigenvectors. Satisfies e² = e (idempotent), Le = 0 (kernel property).
+2. **Riesz projection** — The spectral projector e onto ker(L). Computed as V(WᵀV)⁻¹Wᵀ from null spaces V of L and W of Lᵀ. Satisfies e² = e (idempotent), Le = 0 (kernel property).
 
 3. **Resolvent** — R(λ) = (λI − L)⁻¹. For normal L, ‖R(λ)‖ = 1/dist(λ, σ(L)). As λ → 0, ‖R(λ)‖ → ∞ — the still point has infinite sensitivity.
 
 4. **Dirichlet form** — E(f, f) = ⟨f, Lf⟩. This is zero exactly on ker(L) and positive on the periphery. The still point does zero work.
 
-5. **Spectral gap stability** — Davis–Kahan: ‖ẽ − e‖ ≤ ‖δ‖ / γ. A larger gap means more stable projection.
+5. **Spectral gap stability** — Davis–Kahan, symmetric case with ‖δ‖ < γ/2: the projector of the eigenvalues nearest 0 moves at most ‖δ‖ / (γ − ‖δ‖).
 
 6. **Collapse** — The semigroup e^{−tL} converges to e at rate γ. All periphery modes decay; only the kernel survives.
 
-7. **Mutual constitution** — The projector e is built from periphery eigenvectors (via SVD), and the periphery's dynamics are governed by e. Removing either destroys both.
+7. **Mutual constitution** — A name for two checks: e² = e with a non-empty kernel, and decay of the rest toward it.
 
 8. **Non-normal caveat** — For non-symmetric L, ‖R(λ)‖ can exceed 1/dist (pseudospectral leverage). The departure from normality ‖LᵀL − LLᵀ‖ measures this effect.
 
@@ -353,7 +356,7 @@ E(f, f) = ⟨f, Lf⟩ = Σᵢ λᵢ|⟨vᵢ, f⟩|²
 
 For perturbation L̃ = L + δ:
 
-**sin θ(ker(L̃), ker(L)) ≤ ‖δ‖ / γ**
+**‖ẽ − e‖ ≤ ‖δ‖ / (γ − ‖δ‖)** for ‖δ‖ < γ/2
 
 where γ is the spectral gap. This bounds how much the projector shifts under perturbation.
 
@@ -368,11 +371,7 @@ As t → ∞:
 
 ### Mutual Constitution
 
-The center (ker(L)) and periphery (im(L)) satisfy:
-1. e is constructed from the SVD of L (periphery determines center)
-2. e^{−tL} drives periphery toward center (center attracts periphery)
-3. Coupling strength = 1/γ (inverse spectral gap)
-4. Neither can be removed without destroying the other
+e is computed from L, and e^{−tL} carries everything else toward ker(L). The coupling strength is defined as 1/γ.
 
 ### Non-Normal Extension
 
@@ -389,6 +388,10 @@ Modify L → L' = L + (α − 1) · (I − e)L(I − e):
 - α > 1 widens the gap (stronger periphery dynamics)
 - α < 1 narrows the gap (weaker periphery dynamics)
 - Tradeoff: gap ↑ ⟹ stability ↑ but steerability ↓
+
+## Version history
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
