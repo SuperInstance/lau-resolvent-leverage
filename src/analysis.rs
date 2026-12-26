@@ -1,9 +1,9 @@
 //! Application: analyze any lau-* crate
 
-use crate::Generator;
 use crate::non_normal::PseudospectralLeverage;
 use crate::slow_mode::SlowModeSteering;
-use serde::{Serialize, Deserialize};
+use crate::Generator;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CrateAnalysis {
@@ -33,7 +33,11 @@ impl CrateAnalysis {
         let is_normal = PseudospectralLeverage::is_normal(generator, 1e-6);
         let departure = PseudospectralLeverage::departure_from_normality(generator);
         let stability_margin = gap;
-        let steerability = if gap > 1e-15 { 1.0 / gap } else { f64::INFINITY };
+        let steerability = if gap > 1e-15 {
+            1.0 / gap
+        } else {
+            f64::INFINITY
+        };
         let coupling = crate::MutualConstitution::coupling_strength(generator);
 
         let slow_modes = SlowModeSteering::slow_modes(generator, dim);
@@ -72,10 +76,15 @@ impl CrateAnalysis {
              Coupling strength: {:.6}\n\
              Slow mode count: {}\n\
              Riesz idempotent error: {:.2e}\n",
-            self.generator_dim, self.kernel_dim, self.spectral_gap,
-            self.is_normal, self.departure_from_normality,
-            self.stability_margin, self.steerability,
-            self.coupling_strength, self.slow_mode_count,
+            self.generator_dim,
+            self.kernel_dim,
+            self.spectral_gap,
+            self.is_normal,
+            self.departure_from_normality,
+            self.stability_margin,
+            self.steerability,
+            self.coupling_strength,
+            self.slow_mode_count,
             self.riesz_idempotent_error,
         )
     }

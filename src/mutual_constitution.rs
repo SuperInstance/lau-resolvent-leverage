@@ -2,7 +2,7 @@
 
 use crate::Generator;
 use nalgebra::DMatrix;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 pub struct MutualConstitution;
 
@@ -36,7 +36,9 @@ impl MutualConstitution {
             let proj = peripheral.dot(&kv) / kv.dot(&kv);
             peripheral -= proj * kv;
         }
-        if peripheral.norm() < 1e-10 { return true; }
+        if peripheral.norm() < 1e-10 {
+            return true;
+        }
         let sg = crate::CollapseRate::semigroup(generator, 1.0 / gap.max(1e-10));
         let evolved = &sg * &peripheral;
         evolved.norm() < peripheral.norm()
@@ -44,7 +46,9 @@ impl MutualConstitution {
 
     pub fn coupling_strength(generator: &mut Generator) -> f64 {
         let gap = generator.spectral_gap();
-        if gap <= 0.0 { return f64::INFINITY; }
+        if gap <= 0.0 {
+            return f64::INFINITY;
+        }
         1.0 / gap
     }
 

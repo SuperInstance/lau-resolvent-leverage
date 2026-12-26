@@ -2,7 +2,7 @@
 
 use crate::Generator;
 use nalgebra::DMatrix;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 pub struct CollapseRate;
 
@@ -25,7 +25,9 @@ impl CollapseRate {
         for k in 1..40 {
             term = &term * &neg_t_l / (k as f64);
             result += &term;
-            if term.norm() < 1e-14 { break; }
+            if term.norm() < 1e-14 {
+                break;
+            }
         }
         result
     }
@@ -43,18 +45,25 @@ impl CollapseRate {
         let times: Vec<f64> = (0..n_steps)
             .map(|i| (i + 1) as f64 * max_t / (n_steps as f64))
             .collect();
-        let distances: Vec<f64> = times.iter()
+        let distances: Vec<f64> = times
+            .iter()
             .map(|&t| (&Self::semigroup(generator, t) - &e).norm())
             .collect();
 
         let observed_rate = if distances.len() >= 2 && distances[0] > 1e-10 {
-            let log_ratio = distances.last().unwrap().max(1e-30).ln() - distances[0].max(1e-30).ln();
+            let log_ratio =
+                distances.last().unwrap().max(1e-30).ln() - distances[0].max(1e-30).ln();
             let dt = times.last().unwrap() - times[0];
             -log_ratio / dt
-        } else { 0.0 };
+        } else {
+            0.0
+        };
 
         CollapseResult {
-            times, distances, observed_rate, expected_rate: gap,
+            times,
+            distances,
+            observed_rate,
+            expected_rate: gap,
             rate_match: (observed_rate - gap).abs() / gap.max(1e-10) < 2.0,
         }
     }

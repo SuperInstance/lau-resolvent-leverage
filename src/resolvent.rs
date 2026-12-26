@@ -26,7 +26,8 @@ impl ResolventSensitivity {
     /// dist(λ, σ(L))
     pub fn spectral_distance(generator: &mut Generator, lambda: f64) -> f64 {
         let eigenvalues = &generator.decompose().eigenvalues_real;
-        eigenvalues.iter()
+        eigenvalues
+            .iter()
             .map(|&ev| (ev - lambda).abs())
             .fold(f64::INFINITY, |a, b| a.min(b))
     }
@@ -63,7 +64,9 @@ impl ResolventSensitivity {
             .map(|f| f * gap)
             .filter_map(|lambda| Self::resolvent_norm(generator, lambda))
             .collect();
-        if vals.len() < 2 { return false; }
+        if vals.len() < 2 {
+            return false;
+        }
         vals.windows(2).all(|w| w[1] > w[0])
     }
 
@@ -71,7 +74,8 @@ impl ResolventSensitivity {
     pub fn verify_on_graph_laplacian(adjacency: &DMatrix<f64>, tol: f64) -> Vec<(f64, bool)> {
         let mut gen = Generator::from_graph_laplacian(adjacency);
         let gap = gen.spectral_gap();
-        [0.1, 0.3, 0.5, 0.7, 0.9].iter()
+        [0.1, 0.3, 0.5, 0.7, 0.9]
+            .iter()
             .map(|&f| {
                 let lambda = f * gap;
                 let ok = Self::verify_identity(&mut gen, lambda, tol).unwrap_or(false);

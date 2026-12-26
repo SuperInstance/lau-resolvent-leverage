@@ -1,9 +1,9 @@
 //! Comprehensive tests: 60+ tests for the Resolvent Leverage Theorem
 
-use lau_resolvent_leverage::*;
-use nalgebra::{DMatrix, DVector};
 use approx::assert_relative_eq;
+use lau_resolvent_leverage::*;
 use nalgebra::dmatrix;
+use nalgebra::{DMatrix, DVector};
 
 fn path_graph_3() -> Generator {
     let adj = dmatrix![0.0, 1.0, 0.0;
@@ -94,14 +94,18 @@ fn test_riesz_idempotent_weighted() {
 fn test_riesz_image_is_kernel() {
     let mut gen = path_graph_3();
     let e = riesz::RieszProjection::compute(&mut gen);
-    assert!(riesz::RieszProjection::verify_image_is_kernel(&mut gen, &e, 1e-3));
+    assert!(riesz::RieszProjection::verify_image_is_kernel(
+        &mut gen, &e, 1e-3
+    ));
 }
 
 #[test]
 fn test_riesz_kernel_property() {
     let mut gen = path_graph_3();
     let e = riesz::RieszProjection::compute(&mut gen);
-    assert!(riesz::RieszProjection::verify_kernel_property(&gen, &e, 1e-6));
+    assert!(riesz::RieszProjection::verify_kernel_property(
+        &gen, &e, 1e-6
+    ));
 }
 
 #[test]
@@ -261,31 +265,41 @@ fn test_resolvent_identity_cycle() {
 #[test]
 fn test_dirichlet_zero_kernel_path() {
     let mut gen = path_graph_3();
-    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(&mut gen, 1e-6));
+    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(
+        &mut gen, 1e-6
+    ));
 }
 
 #[test]
 fn test_dirichlet_zero_kernel_complete() {
     let mut gen = complete_graph_4();
-    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(&mut gen, 1e-6));
+    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(
+        &mut gen, 1e-6
+    ));
 }
 
 #[test]
 fn test_dirichlet_zero_kernel_star() {
     let mut gen = star_graph_5();
-    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(&mut gen, 1e-6));
+    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(
+        &mut gen, 1e-6
+    ));
 }
 
 #[test]
 fn test_dirichlet_zero_kernel_cycle() {
     let mut gen = cycle_graph_4();
-    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(&mut gen, 1e-6));
+    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(
+        &mut gen, 1e-6
+    ));
 }
 
 #[test]
 fn test_dirichlet_zero_kernel_weighted() {
     let mut gen = weighted_graph_3();
-    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(&mut gen, 1e-6));
+    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(
+        &mut gen, 1e-6
+    ));
 }
 
 #[test]
@@ -299,7 +313,9 @@ fn test_dirichlet_constant_vector() {
 #[test]
 fn test_dirichlet_nonzero_away() {
     let mut gen = path_graph_3();
-    assert!(dirichlet::DirichletForm::verify_nonzero_energy(&mut gen, 1e-6));
+    assert!(dirichlet::DirichletForm::verify_nonzero_energy(
+        &mut gen, 1e-6
+    ));
 }
 
 #[test]
@@ -325,7 +341,9 @@ fn test_dirichlet_energy_spectrum() {
     let mut gen = path_graph_3();
     let spectrum = dirichlet::DirichletForm::energy_spectrum(&mut gen);
     assert_eq!(spectrum.len(), 3);
-    for e in &spectrum { assert!(*e >= -1e-8); }
+    for e in &spectrum {
+        assert!(*e >= -1e-8);
+    }
 }
 
 #[test]
@@ -430,7 +448,11 @@ fn test_collapse_simulation() {
 fn test_collapse_to_kernel() {
     let mut gen = path_graph_3();
     let gap = gen.spectral_gap();
-    assert!(collapse::CollapseRate::verify_convergence_to_kernel(&mut gen, 5.0 / gap, 0.01));
+    assert!(collapse::CollapseRate::verify_convergence_to_kernel(
+        &mut gen,
+        5.0 / gap,
+        0.01
+    ));
 }
 
 #[test]
@@ -453,7 +475,11 @@ fn test_collapse_rate_positive() {
 fn test_collapse_complete() {
     let mut gen = complete_graph_4();
     let gap = gen.spectral_gap();
-    assert!(collapse::CollapseRate::verify_convergence_to_kernel(&mut gen, 3.0 / gap, 0.5));
+    assert!(collapse::CollapseRate::verify_convergence_to_kernel(
+        &mut gen,
+        3.0 / gap,
+        0.5
+    ));
 }
 
 #[test]
@@ -646,7 +672,9 @@ fn test_gap_ratio() {
 #[test]
 fn test_stability_tradeoff() {
     let mut gen = path_graph_3();
-    assert!(gap_engineering::GapEngineering::verify_stability_tradeoff(&mut gen));
+    assert!(gap_engineering::GapEngineering::verify_stability_tradeoff(
+        &mut gen
+    ));
 }
 
 #[test]
@@ -796,7 +824,9 @@ fn test_full_pipeline_path() {
     let mut gen = path_graph_3();
     let e = riesz::RieszProjection::compute(&mut gen);
     assert!(riesz::RieszProjection::verify_idempotent(&e, 1e-4));
-    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(&mut gen, 1e-6));
+    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(
+        &mut gen, 1e-6
+    ));
     assert!(resolvent::ResolventSensitivity::verify_infinite_sensitivity(&mut gen));
     assert!(mutual_constitution::MutualConstitution::verify(&mut gen));
 }
@@ -806,7 +836,9 @@ fn test_full_pipeline_complete() {
     let mut gen = complete_graph_4();
     let e = riesz::RieszProjection::compute(&mut gen);
     assert!(riesz::RieszProjection::verify_idempotent(&e, 1e-4));
-    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(&mut gen, 1e-6));
+    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(
+        &mut gen, 1e-6
+    ));
     assert!(mutual_constitution::MutualConstitution::verify(&mut gen));
 }
 
@@ -815,7 +847,9 @@ fn test_full_pipeline_star() {
     let mut gen = star_graph_5();
     let e = riesz::RieszProjection::compute(&mut gen);
     assert!(riesz::RieszProjection::verify_idempotent(&e, 1e-4));
-    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(&mut gen, 1e-6));
+    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(
+        &mut gen, 1e-6
+    ));
 }
 
 #[test]
@@ -823,7 +857,9 @@ fn test_full_pipeline_weighted() {
     let mut gen = weighted_graph_3();
     let e = riesz::RieszProjection::compute(&mut gen);
     assert!(riesz::RieszProjection::verify_idempotent(&e, 1e-4));
-    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(&mut gen, 1e-6));
+    assert!(dirichlet::DirichletForm::verify_kernel_zero_work(
+        &mut gen, 1e-6
+    ));
 }
 
 // ========== Serialization (98-99) ==========

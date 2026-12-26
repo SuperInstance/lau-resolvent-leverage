@@ -43,9 +43,13 @@ impl DirichletForm {
                 let proj = f.dot(&kv) / kv.dot(&kv);
                 f -= proj * kv;
             }
-            if f.norm() < 1e-10 { continue; }
+            if f.norm() < 1e-10 {
+                continue;
+            }
             let energy = Self::compute(generator, &f);
-            if energy.abs() < tol { return false; }
+            if energy.abs() < tol {
+                return false;
+            }
         }
         true
     }

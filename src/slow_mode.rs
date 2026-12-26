@@ -2,7 +2,7 @@
 
 use crate::Generator;
 use nalgebra::DVector;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 pub struct SlowModeSteering;
 
@@ -17,13 +17,18 @@ impl SlowModeSteering {
     pub fn slow_modes(generator: &mut Generator, n_modes: usize) -> Vec<(f64, DVector<f64>)> {
         let eigen = generator.matrix.clone().symmetric_eigen();
         let n = generator.dim();
-        let mut indexed: Vec<(usize, f64)> = eigen.eigenvalues.iter().enumerate()
+        let mut indexed: Vec<(usize, f64)> = eigen
+            .eigenvalues
+            .iter()
+            .enumerate()
             .filter(|(_, &ev)| ev.abs() >= 1e-8)
             .map(|(i, &ev)| (i, ev.abs()))
             .collect();
         indexed.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
 
-        indexed.iter().take(n_modes)
+        indexed
+            .iter()
+            .take(n_modes)
             .map(|&(idx, gap)| {
                 let v = eigen.eigenvectors.column(idx);
                 (gap, DVector::from_fn(n, |i, _| v[i]))
@@ -33,10 +38,20 @@ impl SlowModeSteering {
 
     pub fn steering_leverage(generator: &mut Generator) -> Vec<SteeringResult> {
         let modes = Self::slow_modes(generator, generator.dim());
-        modes.iter().enumerate()
+        modes
+            .iter()
+            .enumerate()
             .map(|(rank, (gap, _))| {
-                let leverage = if *gap > 1e-15 { 1.0 / gap } else { f64::INFINITY };
-                SteeringResult { gap: *gap, leverage, rank }
+                let leverage = if *gap > 1e-15 {
+                    1.0 / gap
+                } else {
+                    f64::INFINITY
+                };
+                SteeringResult {
+                    gap: *gap,
+                    leverage,
+                    rank,
+                }
             })
             .collect()
     }

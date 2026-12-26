@@ -2,30 +2,30 @@
 //!
 //! Resolvent Leverage Theorem (Still-Point Identity)
 
-pub mod riesz;
-pub mod resolvent;
-pub mod dirichlet;
-pub mod spectral_gap;
+pub mod analysis;
 pub mod collapse;
+pub mod dirichlet;
+pub mod gap_engineering;
 pub mod mutual_constitution;
 pub mod non_normal;
+pub mod resolvent;
+pub mod riesz;
 pub mod slow_mode;
-pub mod gap_engineering;
-pub mod analysis;
+pub mod spectral_gap;
 
-pub use riesz::RieszProjection;
-pub use resolvent::ResolventSensitivity;
-pub use dirichlet::DirichletForm;
-pub use spectral_gap::SpectralGap;
+pub use analysis::CrateAnalysis;
 pub use collapse::CollapseRate;
+pub use dirichlet::DirichletForm;
+pub use gap_engineering::GapEngineering;
 pub use mutual_constitution::MutualConstitution;
 pub use non_normal::PseudospectralLeverage;
+pub use resolvent::ResolventSensitivity;
+pub use riesz::RieszProjection;
 pub use slow_mode::SlowModeSteering;
-pub use gap_engineering::GapEngineering;
-pub use analysis::CrateAnalysis;
+pub use spectral_gap::SpectralGap;
 
 use nalgebra::DMatrix;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 /// Spectral decomposition result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -46,7 +46,10 @@ pub struct Generator {
 
 impl Generator {
     pub fn new(matrix: DMatrix<f64>) -> Self {
-        Self { matrix, decomposition: None }
+        Self {
+            matrix,
+            decomposition: None,
+        }
     }
 
     pub fn from_graph_laplacian(adjacency: &DMatrix<f64>) -> Self {
@@ -78,8 +81,12 @@ impl Generator {
         let n = eigenvalues_real.len();
         let eigenvalues_imag = vec![0.0; n];
 
-        let kernel_dim = eigenvalues_real.iter().filter(|&&ev| ev.abs() < 1e-8).count();
-        let spectral_gap = eigenvalues_real.iter()
+        let kernel_dim = eigenvalues_real
+            .iter()
+            .filter(|&&ev| ev.abs() < 1e-8)
+            .count();
+        let spectral_gap = eigenvalues_real
+            .iter()
             .filter(|&&ev| ev.abs() >= 1e-8)
             .map(|&ev| ev.abs())
             .fold(f64::INFINITY, |a, b| a.min(b));

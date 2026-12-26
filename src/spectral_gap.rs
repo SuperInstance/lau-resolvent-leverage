@@ -2,7 +2,7 @@
 
 use crate::Generator;
 use nalgebra::DMatrix;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 pub struct SpectralGap;
 
@@ -17,7 +17,9 @@ pub struct StabilityResult {
 
 impl SpectralGap {
     pub fn davis_kahan_bound(perturbation_norm: f64, spectral_gap: f64) -> f64 {
-        if spectral_gap <= 0.0 { return f64::INFINITY; }
+        if spectral_gap <= 0.0 {
+            return f64::INFINITY;
+        }
         perturbation_norm / spectral_gap
     }
 
@@ -46,7 +48,8 @@ impl SpectralGap {
 
     pub fn batch_verify(generator: &mut Generator, scales: &[f64]) -> Vec<StabilityResult> {
         let n = generator.dim();
-        scales.iter()
+        scales
+            .iter()
             .map(|&scale| {
                 let mut delta = DMatrix::zeros(n, n);
                 for i in 0..n {
@@ -61,7 +64,9 @@ impl SpectralGap {
 
     pub fn projection_condition(generator: &mut Generator) -> f64 {
         let gap = generator.spectral_gap();
-        if gap <= 0.0 { return f64::INFINITY; }
+        if gap <= 0.0 {
+            return f64::INFINITY;
+        }
         1.0 / gap
     }
 }

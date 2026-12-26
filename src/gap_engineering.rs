@@ -2,7 +2,7 @@
 
 use crate::Generator;
 use nalgebra::DMatrix;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 pub struct GapEngineering;
 
@@ -24,7 +24,8 @@ impl GapEngineering {
         let mut new_gen = Generator::new(new_matrix);
         let new_gap = new_gen.spectral_gap();
         GapEngineeringResult {
-            original_gap, new_gap,
+            original_gap,
+            new_gap,
             gap_ratio: new_gap / original_gap.max(1e-15),
         }
     }
